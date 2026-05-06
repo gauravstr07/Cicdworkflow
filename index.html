@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CI/CD Pipeline – Spring Boot | Interview Guide</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --border: #e2e6ea;
+    --text: #1a1d23;
+    --text-muted: #5c6370;
+    --accent: #0062cc;
+    --accent-light: #e8f0fe;
+    --green: #1a7f37;
+    --green-bg: #eafbef;
+    --red: #cf222e;
+    --red-bg: #fff0f0;
+    --yellow: #9a6700;
+    --yellow-bg: #fff8c5;
+    --code-bg: #1e2228;
+    --code-text: #abb2bf;
+    --sidebar-w: 270px;
+    --header-h: 56px;
+    --radius: 6px;
+    --font-mono: 'Courier New', Courier, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── TOP HEADER ── */
+  .top-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px;
+    gap: 16px;
+  }
+  .top-bar .brand {
+    font-weight: 700; font-size: 16px; color: var(--text);
+    text-decoration: none; letter-spacing: -0.3px;
+  }
+  .top-bar .brand span { color: var(--accent); }
+  .top-bar .badge-level {
+    font-size: 11px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .progress-bar-top {
+    position: fixed; top: var(--header-h); left: 0; right: 0; z-index: 99;
+    height: 3px; background: var(--border);
+  }
+  #readProgress {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width 0.1s;
+  }
+  .sidebar-toggle {
+    background: none; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 5px 10px;
+    cursor: pointer; display: none; color: var(--text);
+  }
+  @media(max-width: 991px) { .sidebar-toggle { display: block; } }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    padding-top: calc(var(--header-h) + 3px);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    height: calc(100vh - var(--header-h) - 3px);
+    position: sticky;
+    top: calc(var(--header-h) + 3px);
+    overflow-y: auto;
+    padding: 16px 0;
+    transition: transform 0.25s;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .sidebar-group { margin-bottom: 4px; }
+  .sidebar-group-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--text-muted);
+    padding: 10px 20px 4px;
+  }
+  .sidebar a {
+    display: block; padding: 6px 20px;
+    color: var(--text-muted); text-decoration: none;
+    font-size: 13.5px; border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .sidebar a:hover { color: var(--accent); background: var(--accent-light); }
+  .sidebar a.active {
+    color: var(--accent); border-left-color: var(--accent);
+    background: var(--accent-light); font-weight: 600;
+  }
+
+  @media(max-width: 991px) {
+    .sidebar {
+      position: fixed; left: 0; top: var(--header-h); bottom: 0;
+      z-index: 90; transform: translateX(-100%);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+      z-index: 89; display: none;
+    }
+    .sidebar-backdrop.open { display: block; }
+  }
+
+  /* ── MAIN ── */
+  .main-content {
+    flex: 1; padding: 40px 48px; max-width: 900px;
+    min-width: 0;
+  }
+  @media(max-width: 767px) { .main-content { padding: 24px 16px; } }
+
+  /* ── SECTIONS ── */
+  .section { margin-bottom: 56px; }
+  .section-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px; padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+  }
+  .section-header h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
+  }
+  .section-num {
+    width: 28px; height: 28px; background: var(--accent);
+    color: #fff; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+
+  h3 { font-size: 17px; font-weight: 700; margin: 24px 0 10px; }
+  h4 { font-size: 15px; font-weight: 700; margin: 18px 0 8px; color: var(--text-muted); }
+  p { margin-bottom: 12px; color: #2c3240; }
+
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-left: 3px solid; padding: 12px 16px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 16px 0; font-size: 14px;
+  }
+  .callout-info { border-color: var(--accent); background: var(--accent-light); }
+  .callout-success { border-color: var(--green); background: var(--green-bg); }
+  .callout-warning { border-color: var(--yellow); background: var(--yellow-bg); }
+  .callout-danger { border-color: var(--red); background: var(--red-bg); }
+  .callout strong { display: block; margin-bottom: 4px; }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    margin: 16px 0;
+    overflow: hidden;
+    border: 1px solid #2d333b;
+  }
+  .code-header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #161b22; padding: 8px 14px;
+    border-bottom: 1px solid #2d333b;
+  }
+  .code-lang {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: #7c8591;
+  }
+  .code-filename {
+    font-size: 12px; color: #7c8591; font-family: var(--font-mono);
+  }
+  .copy-btn {
+    background: #2d333b; border: none; color: #7c8591;
+    padding: 3px 10px; border-radius: 4px; font-size: 11px;
+    cursor: pointer; transition: all 0.15s; font-weight: 600;
+  }
+  .copy-btn:hover { background: #404850; color: #cdd9e5; }
+  .copy-btn.copied { color: #56d364; background: #1b3a29; }
+  pre {
+    margin: 0; padding: 16px;
+    overflow-x: auto; font-size: 13px;
+    font-family: var(--font-mono);
+    line-height: 1.6; color: var(--code-text);
+  }
+  pre::-webkit-scrollbar { height: 4px; }
+  pre::-webkit-scrollbar-thumb { background: #3d444d; border-radius: 4px; }
+
+  /* Syntax colors */
+  .kw { color: #c678dd; }     /* keywords */
+  .str { color: #98c379; }    /* strings */
+  .cmt { color: #5c6370; font-style: italic; } /* comments */
+  .fn { color: #61afef; }     /* functions */
+  .num { color: #d19a66; }    /* numbers */
+  .tag { color: #e06c75; }    /* tags */
+  .attr { color: #d19a66; }   /* attributes */
+  .val { color: #98c379; }    /* values */
+  .op { color: #56b6c2; }     /* operators */
+
+  /* ── PIPELINE DIAGRAM ── */
+  .pipeline-flow {
+    display: flex; align-items: center; flex-wrap: wrap;
+    gap: 0; margin: 20px 0;
+  }
+  .pipeline-stage {
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px; min-width: 90px;
+    text-align: center; position: relative; flex-shrink: 0;
+  }
+  .pipeline-stage .stage-icon { font-size: 20px; margin-bottom: 4px; }
+  .pipeline-stage .stage-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pipeline-stage .stage-tool { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .pipeline-arrow {
+    color: var(--text-muted); font-size: 14px; padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .stage-dev { border-color: #7c8591; }
+  .stage-build { border-color: #61afef; }
+  .stage-test { border-color: #98c379; }
+  .stage-analyze { border-color: #c678dd; }
+  .stage-package { border-color: #d19a66; }
+  .stage-deploy { border-color: #e06c75; }
+  .stage-monitor { border-color: #56b6c2; }
+
+  /* ── COMPARISON TABLE ── */
+  .compare-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .compare-table th {
+    background: var(--code-bg); color: #abb2bf;
+    padding: 10px 14px; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    text-align: left; border-bottom: 2px solid #2d333b;
+  }
+  .compare-table td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    font-size: 13.5px; vertical-align: top;
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: var(--accent-light); }
+
+  /* ── BADGE ── */
+  .tag-badge {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px; text-transform: uppercase;
+    letter-spacing: 0.5px; margin: 2px;
+  }
+  .tag-beginner { background: #e8f5e9; color: #2e7d32; }
+  .tag-intermediate { background: #fff3e0; color: #e65100; }
+  .tag-advanced { background: #fce4ec; color: #880e4f; }
+
+  /* ── INTERVIEW Q&A ── */
+  .qa-item { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .qa-question {
+    padding: 14px 16px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center;
+    background: var(--surface); font-weight: 600; font-size: 14px;
+    user-select: none; transition: background 0.15s;
+    gap: 12px;
+  }
+  .qa-question:hover { background: var(--accent-light); }
+  .qa-question .q-level { flex-shrink: 0; }
+  .qa-question .q-icon {
+    color: var(--text-muted); transition: transform 0.2s; flex-shrink: 0;
+  }
+  .qa-item.open .q-icon { transform: rotate(180deg); }
+  .qa-answer {
+    display: none; padding: 14px 16px;
+    background: #fafbfc; border-top: 1px solid var(--border);
+    font-size: 14px; color: #2c3240;
+  }
+  .qa-item.open .qa-answer { display: block; }
+
+  /* ── STEP CARD ── */
+  .step-list { list-style: none; counter-reset: steps; }
+  .step-list li {
+    counter-increment: steps; padding: 10px 0 10px 44px;
+    position: relative; border-bottom: 1px solid var(--border);
+  }
+  .step-list li:last-child { border-bottom: none; }
+  .step-list li::before {
+    content: counter(steps);
+    position: absolute; left: 0; top: 10px;
+    width: 28px; height: 28px; background: var(--accent);
+    color: #fff; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+  }
+  .step-list li strong { display: block; font-size: 14.5px; margin-bottom: 4px; }
+
+  /* ── INLINE CODE ── */
+  code:not(pre code) {
+    background: #edf0f7; padding: 1px 6px;
+    border-radius: 4px; font-size: 13px;
+    font-family: var(--font-mono); color: #e06c75;
+  }
+
+  /* ── GRID CARDS ── */
+  .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+  .tool-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .tool-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(0,98,204,0.08); }
+  .tool-card .tool-icon { font-size: 22px; margin-bottom: 6px; }
+  .tool-card .tool-name { font-weight: 700; font-size: 14px; }
+  .tool-card .tool-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; }
+  .checklist li { padding: 5px 0 5px 28px; position: relative; font-size: 14px; }
+  .checklist li::before {
+    content: '✓'; position: absolute; left: 0;
+    color: var(--green); font-weight: 700;
+  }
+  .checklist li.bad::before { content: '✗'; color: var(--red); }
+
+  /* ── SCROLLBAR ── */
+  html { scroll-behavior: smooth; }
+
+  /* ── BACK TO TOP ── */
+  #backToTop {
+    position: fixed; bottom: 24px; right: 24px; z-index: 100;
+    width: 38px; height: 38px; background: var(--accent);
+    color: #fff; border: none; border-radius: 50%;
+    cursor: pointer; font-size: 14px; display: none;
+    align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,98,204,0.3);
+    transition: opacity 0.2s;
+  }
+  #backToTop.visible { display: flex; }
+
+  /* ── SEARCH ── */
+  .search-wrap { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .search-input {
+    width: 100%; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 6px 10px;
+    font-size: 13px; outline: none; background: var(--bg);
+  }
+  .search-input:focus { border-color: var(--accent); background: #fff; }
+
+  /* ── CONCEPT CARDS ── */
+  .concept-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  @media(max-width: 600px) { .concept-row { grid-template-columns: 1fr; } }
+  .concept-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+  }
+  .concept-card h4 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+  .concept-card p { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  /* Stage number labels */
+  .stage-label {
+    font-size: 10px; padding: 1px 6px;
+    background: var(--accent-light); color: var(--accent);
+    border-radius: 10px; font-weight: 700;
+  }
+
+  /* divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* print */
+  @media print {
+    .sidebar, .top-bar, .progress-bar-top, #backToTop { display: none; }
+    .main-content { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="top-bar">
+  <button class="sidebar-toggle" id="sidebarToggle"><i class="fa fa-bars"></i></button>
+  <a href="#" class="brand">CI/CD <span>Pipeline</span> Guide</a>
+  <span class="tag-badge tag-beginner">Beginner</span>
+  <span class="tag-badge tag-intermediate" style="display:none" id="intBadge">Intermediate</span>
+  <span class="tag-badge tag-advanced" style="display:none" id="advBadge">Advanced</span>
+  <div class="ms-auto d-flex align-items-center gap-2" style="font-size:13px;color:var(--text-muted)">
+    <i class="fab fa-java"></i> Spring Boot
+  </div>
+</header>
+<div class="progress-bar-top"><div id="readProgress"></div></div>
+
+<!-- SIDEBAR BACKDROP -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" placeholder="Search topics…" type="text"/>
+  </div>
+
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">🟢 Beginner</div>
+    <a href="#intro" class="nav-link">What is CI/CD?</a>
+    <a href="#concepts" class="nav-link">Key Concepts</a>
+    <a href="#tools" class="nav-link">CI/CD Tools Overview</a>
+    <a href="#pipeline-stages" class="nav-link">Pipeline Stages</a>
+  </div>
+
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">🟡 Intermediate</div>
+    <a href="#github-actions" class="nav-link">GitHub Actions</a>
+    <a href="#jenkins" class="nav-link">Jenkins Pipeline</a>
+    <a href="#docker" class="nav-link">Docker Integration</a>
+    <a href="#springboot-ci" class="nav-link">Spring Boot CI Setup</a>
+  </div>
+
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">🔴 Advanced</div>
+    <a href="#kubernetes" class="nav-link">Kubernetes Deploy</a>
+    <a href="#strategies" class="nav-link">Deploy Strategies</a>
+    <a href="#secrets" class="nav-link">Secrets & Security</a>
+    <a href="#monitoring" class="nav-link">Monitoring & Rollback</a>
+  </div>
+
+  <div class="sidebar-group">
+    <div class="sidebar-group-title">📋 Interview Prep</div>
+    <a href="#interview-qa" class="nav-link">Interview Q&A</a>
+    <a href="#cheatsheet" class="nav-link">Quick Cheatsheet</a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main-content" id="mainContent">
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 1: INTRO -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="intro">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <h2>What is CI/CD?</h2>
+      <span class="tag-badge tag-beginner">Beginner</span>
+    </div>
+
+    <p>CI/CD stands for <strong>Continuous Integration</strong> and <strong>Continuous Delivery/Deployment</strong>. It is a set of practices and automated processes that allow development teams to deliver code changes more frequently, reliably, and with less manual effort.</p>
+
+    <div class="concept-row">
+      <div class="concept-card">
+        <h4>🔄 Continuous Integration (CI)</h4>
+        <p>Developers frequently merge code changes into a shared repository. Each merge triggers an automated build and test process to catch bugs early.</p>
+      </div>
+      <div class="concept-card">
+        <h4>📦 Continuous Delivery (CD)</h4>
+        <p>Code is always in a deployable state. After passing CI, it is automatically deployed to a staging environment. Manual approval required for production.</p>
+      </div>
+      <div class="concept-card">
+        <h4>🚀 Continuous Deployment</h4>
+        <p>Every change that passes all tests is automatically deployed to production — no manual step needed. Full automation end-to-end.</p>
+      </div>
+      <div class="concept-card">
+        <h4>🎯 Goal</h4>
+        <p>Reduce risk, increase speed of delivery, get faster feedback, improve code quality, and make releases boring and predictable.</p>
+      </div>
+    </div>
+
+    <div class="callout callout-info">
+      <strong><i class="fas fa-lightbulb me-1"></i> Simple Analogy</strong>
+      Think of CI/CD like an assembly line in a factory. Every time a worker adds a part (code commit), it is automatically tested and inspected. If it passes, it moves to the next stage. Broken parts are caught immediately, not at the end.
+    </div>
+
+    <h3>CI vs CD vs Continuous Deployment</h3>
+    <table class="compare-table">
+      <thead>
+        <tr><th>Concept</th><th>Trigger</th><th>Ends At</th><th>Manual Step?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>CI</strong></td><td>Code push / PR</td><td>Staging environment</td><td>Build + Test auto</td></tr>
+        <tr><td><strong>Continuous Delivery</strong></td><td>After CI passes</td><td>Staging (prod-ready)</td><td>Yes, for production</td></tr>
+        <tr><td><strong>Continuous Deployment</strong></td><td>After CI passes</td><td>Production</td><td>No manual step</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 2: KEY CONCEPTS -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="concepts">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <h2>Key Concepts</h2>
+      <span class="tag-badge tag-beginner">Beginner</span>
+    </div>
+
+    <h3>Pipeline</h3>
+    <p>A pipeline is a series of automated steps that code goes through from commit to production. Think of it as a workflow definition file.</p>
+
+    <h3>Build</h3>
+    <p>Compiling source code into executable artifacts. For Spring Boot: <code>mvn package</code> or <code>./gradlew build</code> produces a <code>.jar</code> file.</p>
+
+    <h3>Artifact</h3>
+    <p>The output of a build — typically a <code>.jar</code> / <code>.war</code> file or a Docker image. Artifacts are stored in registries (Nexus, Artifactory, Docker Hub, ECR).</p>
+
+    <h3>Environment</h3>
+    <p>Where your application runs. Typical flow:</p>
+    <div class="pipeline-flow">
+      <div class="pipeline-stage stage-dev">
+        <div class="stage-icon">💻</div>
+        <div class="stage-name">Dev</div>
+        <div class="stage-tool">Local</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-build">
+        <div class="stage-icon">🔨</div>
+        <div class="stage-name">CI</div>
+        <div class="stage-tool">Auto build</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-test">
+        <div class="stage-icon">🧪</div>
+        <div class="stage-name">QA / UAT</div>
+        <div class="stage-tool">Testing</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-analyze">
+        <div class="stage-icon">🎭</div>
+        <div class="stage-name">Staging</div>
+        <div class="stage-tool">Pre-prod</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-deploy">
+        <div class="stage-icon">🚀</div>
+        <div class="stage-name">Prod</div>
+        <div class="stage-tool">Live</div>
+      </div>
+    </div>
+
+    <h3>Runner / Agent</h3>
+    <p>The machine that executes pipeline jobs. Can be cloud-hosted (GitHub-hosted runners) or self-hosted (your own server running Jenkins, GitLab Runner, etc.).</p>
+
+    <h3>Trigger</h3>
+    <p>What starts the pipeline: a push to a branch, a pull request, a schedule (<code>cron</code>), or a manual click.</p>
+
+    <h3>Stage vs Job vs Step</h3>
+    <table class="compare-table">
+      <thead><tr><th>Term</th><th>Meaning</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Stage</strong></td><td>Logical group of jobs</td><td>Build, Test, Deploy</td></tr>
+        <tr><td><strong>Job</strong></td><td>A unit of work in a stage</td><td>unit-tests, integration-tests</td></tr>
+        <tr><td><strong>Step</strong></td><td>A single command inside a job</td><td><code>mvn test</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-success">
+      <strong><i class="fas fa-check-circle me-1"></i> Quick Memory Trick</strong>
+      Stage → Job → Step. Like a movie: Scene → Shot → Frame.
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 3: TOOLS -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="tools">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <h2>CI/CD Tools Overview</h2>
+      <span class="tag-badge tag-beginner">Beginner</span>
+    </div>
+
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-icon">⚙️</div>
+        <div class="tool-name">Jenkins</div>
+        <div class="tool-desc">Open source, self-hosted. Most popular. Groovy DSL pipelines.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon">🐙</div>
+        <div class="tool-name">GitHub Actions</div>
+        <div class="tool-desc">Built into GitHub. YAML workflows. Free for public repos.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon">🦊</div>
+        <div class="tool-name">GitLab CI</div>
+        <div class="tool-desc">Native to GitLab. YAML based. Built-in container registry.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon">🔵</div>
+        <div class="tool-name">Azure DevOps</div>
+        <div class="tool-desc">Microsoft's platform. Pipelines as YAML or GUI.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon">🔶</div>
+        <div class="tool-name">CircleCI</div>
+        <div class="tool-desc">Cloud-native. Fast parallel jobs. Orbs for reuse.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon">🏗️</div>
+        <div class="tool-name">ArgoCD</div>
+        <div class="tool-desc">GitOps for Kubernetes. Sync K8s state from Git.</div>
+      </div>
+    </div>
+
+    <h3>Which to Use?</h3>
+    <table class="compare-table">
+      <thead><tr><th>Tool</th><th>Best For</th><th>Hosting</th><th>Learning Curve</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Jenkins</strong></td><td>Enterprise, complex pipelines</td><td>Self-hosted</td><td>High</td></tr>
+        <tr><td><strong>GitHub Actions</strong></td><td>GitHub repos, modern projects</td><td>Cloud</td><td>Low</td></tr>
+        <tr><td><strong>GitLab CI</strong></td><td>All-in-one DevOps</td><td>Cloud/Self</td><td>Medium</td></tr>
+        <tr><td><strong>Azure DevOps</strong></td><td>Microsoft stack, enterprises</td><td>Cloud</td><td>Medium</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong><i class="fas fa-info-circle me-1"></i> For Interviews</strong>
+      Most fintech companies use GitHub Actions + ArgoCD or Jenkins. Know GitHub Actions deeply — it is asked most frequently.
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 4: PIPELINE STAGES -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="pipeline-stages">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <h2>Pipeline Stages</h2>
+      <span class="tag-badge tag-beginner">Beginner</span>
+    </div>
+
+    <p>A full CI/CD pipeline for a Spring Boot application has these stages:</p>
+
+    <div class="pipeline-flow" style="flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+      <div class="pipeline-stage stage-build">
+        <div class="stage-icon">🔨</div>
+        <div class="stage-name">Build</div>
+        <div class="stage-tool">mvn package</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-test">
+        <div class="stage-icon">🧪</div>
+        <div class="stage-name">Test</div>
+        <div class="stage-tool">JUnit/Mockito</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-analyze">
+        <div class="stage-icon">🔍</div>
+        <div class="stage-name">Analyze</div>
+        <div class="stage-tool">SonarQube</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-package">
+        <div class="stage-icon">🐳</div>
+        <div class="stage-name">Package</div>
+        <div class="stage-tool">Docker build</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-deploy">
+        <div class="stage-icon">🚀</div>
+        <div class="stage-name">Deploy</div>
+        <div class="stage-tool">K8s/ArgoCD</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage stage-monitor">
+        <div class="stage-icon">📊</div>
+        <div class="stage-name">Monitor</div>
+        <div class="stage-tool">Prometheus</div>
+      </div>
+    </div>
+
+    <h3>Stage 1: Source</h3>
+    <p>Developer pushes code to Git (GitHub/GitLab/Bitbucket). This triggers the pipeline via a <strong>webhook</strong>.</p>
+
+    <h3>Stage 2: Build</h3>
+    <p>Compile source code. For Spring Boot with Maven:</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Build commands</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Maven</span>
+mvn clean package -DskipTests
+
+<span class="cmt"># Gradle</span>
+./gradlew clean build -x test
+
+<span class="cmt"># Output artifact</span>
+target/myapp-1.0.0.jar</pre>
+    </div>
+
+    <h3>Stage 3: Test</h3>
+    <p>Run automated tests. Fail fast — if tests fail, pipeline stops.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Test commands</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Run all tests</span>
+mvn test
+
+<span class="cmt"># Run only unit tests (exclude integration)</span>
+mvn test -Dtest="**/*UnitTest"
+
+<span class="cmt"># Run with coverage report (JaCoCo)</span>
+mvn verify</pre>
+    </div>
+
+    <h3>Stage 4: Code Quality (SonarQube)</h3>
+    <p>Static analysis for code smells, vulnerabilities, and coverage.</p>
+
+    <h3>Stage 5: Package (Docker)</h3>
+    <p>Build a Docker image containing the Spring Boot JAR.</p>
+
+    <h3>Stage 6: Deploy</h3>
+    <p>Push image to registry, deploy to Kubernetes or cloud.</p>
+
+    <h3>Stage 7: Monitor</h3>
+    <p>Observe the deployed app. Use Prometheus + Grafana for metrics.</p>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 5: GITHUB ACTIONS -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="github-actions">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <h2>GitHub Actions</h2>
+      <span class="tag-badge tag-intermediate">Intermediate</span>
+    </div>
+
+    <p>GitHub Actions uses <strong>YAML workflow files</strong> stored in <code>.github/workflows/</code>. Each file defines when to run and what to do.</p>
+
+    <h3>Basic Workflow Structure</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">.github/workflows/ci.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Workflow name</span>
+<span class="attr">name</span>: <span class="val">CI Pipeline</span>
+
+<span class="cmt"># When to trigger this pipeline</span>
+<span class="attr">on</span>:
+  <span class="attr">push</span>:
+    <span class="attr">branches</span>: <span class="val">[ main, develop ]</span>
+  <span class="attr">pull_request</span>:
+    <span class="attr">branches</span>: <span class="val">[ main ]</span>
+
+<span class="cmt"># Define jobs</span>
+<span class="attr">jobs</span>:
+  <span class="attr">build-and-test</span>:
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>    <span class="cmt"># Runner OS</span>
+    
+    <span class="attr">steps</span>:
+      <span class="cmt"># Step 1: Checkout your code</span>
+      - <span class="attr">name</span>: <span class="val">Checkout code</span>
+        <span class="attr">uses</span>: <span class="val">actions/checkout@v4</span>
+
+      <span class="cmt"># Step 2: Set up Java</span>
+      - <span class="attr">name</span>: <span class="val">Set up JDK 17</span>
+        <span class="attr">uses</span>: <span class="val">actions/setup-java@v4</span>
+        <span class="attr">with</span>:
+          <span class="attr">java-version</span>: <span class="val">'17'</span>
+          <span class="attr">distribution</span>: <span class="val">'temurin'</span>
+
+      <span class="cmt"># Step 3: Cache Maven dependencies (speeds up builds)</span>
+      - <span class="attr">name</span>: <span class="val">Cache Maven packages</span>
+        <span class="attr">uses</span>: <span class="val">actions/cache@v3</span>
+        <span class="attr">with</span>:
+          <span class="attr">path</span>: <span class="val">~/.m2</span>
+          <span class="attr">key</span>: <span class="val">${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}</span>
+
+      <span class="cmt"># Step 4: Build with Maven</span>
+      - <span class="attr">name</span>: <span class="val">Build with Maven</span>
+        <span class="attr">run</span>: <span class="val">mvn clean package -DskipTests</span>
+
+      <span class="cmt"># Step 5: Run Tests</span>
+      - <span class="attr">name</span>: <span class="val">Run Tests</span>
+        <span class="attr">run</span>: <span class="val">mvn test</span>
+
+      <span class="cmt"># Step 6: Upload test results as artifact</span>
+      - <span class="attr">name</span>: <span class="val">Upload Test Report</span>
+        <span class="attr">uses</span>: <span class="val">actions/upload-artifact@v4</span>
+        <span class="attr">if</span>: <span class="val">always()</span>
+        <span class="attr">with</span>:
+          <span class="attr">name</span>: <span class="val">test-results</span>
+          <span class="attr">path</span>: <span class="val">target/surefire-reports/</span></pre>
+    </div>
+
+    <h3>Full CI/CD Workflow with Docker + Deploy</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">.github/workflows/cicd.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">name</span>: <span class="val">Spring Boot CI/CD</span>
+
+<span class="attr">on</span>:
+  <span class="attr">push</span>:
+    <span class="attr">branches</span>: <span class="val">[ main ]</span>
+
+<span class="attr">env</span>:
+  <span class="attr">IMAGE_NAME</span>: <span class="val">myapp</span>
+  <span class="attr">REGISTRY</span>: <span class="val">ghcr.io/${{ github.repository_owner }}</span>
+
+<span class="attr">jobs</span>:
+  <span class="cmt">########## JOB 1: Build and Test ##########</span>
+  <span class="attr">build</span>:
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>
+    <span class="attr">steps</span>:
+      - <span class="attr">uses</span>: <span class="val">actions/checkout@v4</span>
+      
+      - <span class="attr">name</span>: <span class="val">Set up JDK 17</span>
+        <span class="attr">uses</span>: <span class="val">actions/setup-java@v4</span>
+        <span class="attr">with</span>:
+          <span class="attr">java-version</span>: <span class="val">'17'</span>
+          <span class="attr">distribution</span>: <span class="val">'temurin'</span>
+
+      - <span class="attr">name</span>: <span class="val">Build and Test</span>
+        <span class="attr">run</span>: <span class="val">mvn verify</span>     <span class="cmt"># verify = build + test + code coverage</span>
+
+      - <span class="attr">name</span>: <span class="val">Upload JAR artifact</span>
+        <span class="attr">uses</span>: <span class="val">actions/upload-artifact@v4</span>
+        <span class="attr">with</span>:
+          <span class="attr">name</span>: <span class="val">app-jar</span>
+          <span class="attr">path</span>: <span class="val">target/*.jar</span>
+
+  <span class="cmt">########## JOB 2: SonarQube Analysis ##########</span>
+  <span class="attr">sonar</span>:
+    <span class="attr">needs</span>: <span class="val">build</span>             <span class="cmt"># runs only after build succeeds</span>
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>
+    <span class="attr">steps</span>:
+      - <span class="attr">uses</span>: <span class="val">actions/checkout@v4</span>
+        <span class="attr">with</span>:
+          <span class="attr">fetch-depth</span>: <span class="num">0</span>         <span class="cmt"># needed for SonarQube</span>
+      
+      - <span class="attr">name</span>: <span class="val">SonarQube Scan</span>
+        <span class="attr">uses</span>: <span class="val">SonarSource/sonarqube-scan-action@master</span>
+        <span class="attr">env</span>:
+          <span class="attr">SONAR_TOKEN</span>: <span class="val">${{ secrets.SONAR_TOKEN }}</span>
+          <span class="attr">SONAR_HOST_URL</span>: <span class="val">${{ secrets.SONAR_HOST_URL }}</span>
+
+  <span class="cmt">########## JOB 3: Docker Build and Push ##########</span>
+  <span class="attr">docker</span>:
+    <span class="attr">needs</span>: <span class="val">build</span>
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>
+    <span class="attr">steps</span>:
+      - <span class="attr">uses</span>: <span class="val">actions/checkout@v4</span>
+
+      - <span class="attr">name</span>: <span class="val">Download JAR</span>
+        <span class="attr">uses</span>: <span class="val">actions/download-artifact@v4</span>
+        <span class="attr">with</span>: { <span class="attr">name</span>: <span class="val">app-jar</span>, <span class="attr">path</span>: <span class="val">target/</span> }
+
+      - <span class="attr">name</span>: <span class="val">Log in to GitHub Container Registry</span>
+        <span class="attr">uses</span>: <span class="val">docker/login-action@v3</span>
+        <span class="attr">with</span>:
+          <span class="attr">registry</span>: <span class="val">ghcr.io</span>
+          <span class="attr">username</span>: <span class="val">${{ github.actor }}</span>
+          <span class="attr">password</span>: <span class="val">${{ secrets.GITHUB_TOKEN }}</span>
+
+      - <span class="attr">name</span>: <span class="val">Build and push Docker image</span>
+        <span class="attr">uses</span>: <span class="val">docker/build-push-action@v5</span>
+        <span class="attr">with</span>:
+          <span class="attr">context</span>: <span class="val">.</span>
+          <span class="attr">push</span>: <span class="val">true</span>
+          <span class="attr">tags</span>: |
+            <span class="val">${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest</span>
+            <span class="val">${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}</span>
+
+  <span class="cmt">########## JOB 4: Deploy to Staging ##########</span>
+  <span class="attr">deploy-staging</span>:
+    <span class="attr">needs</span>: <span class="val">docker</span>
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>
+    <span class="attr">environment</span>: <span class="val">staging</span>       <span class="cmt"># GitHub Environment with protection rules</span>
+    <span class="attr">steps</span>:
+      - <span class="attr">name</span>: <span class="val">Deploy to Kubernetes</span>
+        <span class="attr">run</span>: |
+          kubectl set image deployment/myapp \
+            myapp=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        <span class="attr">env</span>:
+          <span class="attr">KUBECONFIG</span>: <span class="val">${{ secrets.KUBECONFIG }}</span></pre>
+    </div>
+
+    <h3>Key GitHub Actions Concepts</h3>
+    <table class="compare-table">
+      <thead><tr><th>Concept</th><th>What It Does</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><code>on:</code></td><td>Defines triggers</td><td><code>push</code>, <code>pull_request</code>, <code>schedule</code></td></tr>
+        <tr><td><code>uses:</code></td><td>Reusable action from marketplace</td><td><code>actions/checkout@v4</code></td></tr>
+        <tr><td><code>run:</code></td><td>Shell command to execute</td><td><code>mvn clean package</code></td></tr>
+        <tr><td><code>needs:</code></td><td>Job dependency</td><td>Job B runs only after Job A</td></tr>
+        <tr><td><code>secrets:</code></td><td>Encrypted values</td><td><code>${{ secrets.DOCKER_PASSWORD }}</code></td></tr>
+        <tr><td><code>env:</code></td><td>Environment variables</td><td><code>SPRING_PROFILES_ACTIVE: prod</code></td></tr>
+        <tr><td><code>if:</code></td><td>Conditional execution</td><td><code>if: github.ref == 'refs/heads/main'</code></td></tr>
+        <tr><td><code>matrix:</code></td><td>Run job with multiple configs</td><td>Test on Java 11, 17, 21</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Matrix Strategy Example</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">Matrix build - test on multiple Java versions</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">jobs</span>:
+  <span class="attr">test</span>:
+    <span class="attr">runs-on</span>: <span class="val">ubuntu-latest</span>
+    <span class="attr">strategy</span>:
+      <span class="attr">matrix</span>:
+        <span class="attr">java</span>: <span class="val">[ '11', '17', '21' ]</span>
+    <span class="attr">steps</span>:
+      - <span class="attr">uses</span>: <span class="val">actions/checkout@v4</span>
+      - <span class="attr">uses</span>: <span class="val">actions/setup-java@v4</span>
+        <span class="attr">with</span>:
+          <span class="attr">java-version</span>: <span class="val">${{ matrix.java }}</span>
+          <span class="attr">distribution</span>: <span class="val">'temurin'</span>
+      - <span class="attr">run</span>: <span class="val">mvn test</span>
+  <span class="cmt"># This creates 3 parallel jobs — one per Java version</span></pre>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 6: JENKINS -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="jenkins">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <h2>Jenkins Pipeline</h2>
+      <span class="tag-badge tag-intermediate">Intermediate</span>
+    </div>
+
+    <p>Jenkins uses a <strong>Jenkinsfile</strong> (Groovy DSL) stored at the root of your repository. Two syntax styles:</p>
+
+    <div class="concept-row">
+      <div class="concept-card">
+        <h4>Declarative Pipeline</h4>
+        <p>Structured, opinionated syntax. Recommended for most cases. Easier to read.</p>
+      </div>
+      <div class="concept-card">
+        <h4>Scripted Pipeline</h4>
+        <p>Full Groovy code. More flexible but complex. Use when declarative is insufficient.</p>
+      </div>
+    </div>
+
+    <h3>Declarative Jenkinsfile — Spring Boot</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">groovy</span>
+        <span class="code-filename">Jenkinsfile</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="fn">pipeline</span> {
+    <span class="cmt">// Where to run — any available Jenkins agent</span>
+    <span class="kw">agent</span> <span class="kw">any</span>
+
+    <span class="cmt">// Environment variables</span>
+    <span class="kw">environment</span> {
+        DOCKER_IMAGE = <span class="str">"myapp"</span>
+        DOCKER_REGISTRY = <span class="str">"docker.io/myuser"</span>
+        DOCKER_CREDENTIALS = credentials(<span class="str">'docker-hub-creds'</span>)
+        SONAR_TOKEN = credentials(<span class="str">'sonar-token'</span>)
+    }
+
+    <span class="cmt">// Global tool configuration</span>
+    <span class="kw">tools</span> {
+        maven <span class="str">'Maven 3.9'</span>
+        jdk <span class="str">'JDK 17'</span>
+    }
+
+    <span class="kw">stages</span> {
+        <span class="cmt">// ── Stage 1: Checkout ──</span>
+        <span class="kw">stage</span>(<span class="str">'Checkout'</span>) {
+            <span class="kw">steps</span> {
+                git <span class="kw">branch</span>: <span class="str">'main'</span>,
+                    <span class="kw">url</span>: <span class="str">'https://github.com/org/myapp.git'</span>
+            }
+        }
+
+        <span class="cmt">// ── Stage 2: Build ──</span>
+        <span class="kw">stage</span>(<span class="str">'Build'</span>) {
+            <span class="kw">steps</span> {
+                sh <span class="str">'mvn clean package -DskipTests'</span>
+            }
+            <span class="kw">post</span> {
+                success {
+                    echo <span class="str">'Build successful!'</span>
+                    archiveArtifacts artifacts: <span class="str">'target/*.jar'</span>
+                }
+            }
+        }
+
+        <span class="cmt">// ── Stage 3: Unit Tests ──</span>
+        <span class="kw">stage</span>(<span class="str">'Unit Tests'</span>) {
+            <span class="kw">steps</span> {
+                sh <span class="str">'mvn test'</span>
+            }
+            <span class="kw">post</span> {
+                always {
+                    junit <span class="str">'target/surefire-reports/*.xml'</span>
+                }
+            }
+        }
+
+        <span class="cmt">// ── Stage 4: Code Coverage + SonarQube ──</span>
+        <span class="kw">stage</span>(<span class="str">'Code Quality'</span>) {
+            <span class="kw">steps</span> {
+                sh <span class="str">"""
+                    mvn sonar:sonar \
+                      -Dsonar.projectKey=myapp \
+                      -Dsonar.host.url=http://sonarqube:9000 \
+                      -Dsonar.login=${SONAR_TOKEN}
+                """</span>
+            }
+        }
+
+        <span class="cmt">// ── Stage 5: Docker Build & Push ──</span>
+        <span class="kw">stage</span>(<span class="str">'Docker Build'</span>) {
+            <span class="kw">steps</span> {
+                script {
+                    def image = docker.build(<span class="str">"${DOCKER_REGISTRY}/${DOCKER_IMAGE}:${BUILD_NUMBER}"</span>)
+                    docker.withRegistry(<span class="str">'https://index.docker.io/v1/'</span>, <span class="str">'docker-hub-creds'</span>) {
+                        image.push()
+                        image.push(<span class="str">'latest'</span>)
+                    }
+                }
+            }
+        }
+
+        <span class="cmt">// ── Stage 6: Deploy to Staging ──</span>
+        <span class="kw">stage</span>(<span class="str">'Deploy Staging'</span>) {
+            <span class="kw">steps</span> {
+                sh <span class="str">"""
+                    kubectl set image deployment/myapp \
+                      myapp=${DOCKER_REGISTRY}/${DOCKER_IMAGE}:${BUILD_NUMBER} \
+                      --kubeconfig=/var/jenkins_home/.kube/config
+                """</span>
+            }
+        }
+
+        <span class="cmt">// ── Stage 7: Manual Approval for Production ──</span>
+        <span class="kw">stage</span>(<span class="str">'Approval'</span>) {
+            <span class="kw">steps</span> {
+                input message: <span class="str">'Deploy to Production?'</span>,
+                      ok: <span class="str">'Deploy Now'</span>,
+                      submitter: <span class="str">'admin,release-manager'</span>
+            }
+        }
+
+        <span class="cmt">// ── Stage 8: Deploy to Production ──</span>
+        <span class="kw">stage</span>(<span class="str">'Deploy Production'</span>) {
+            <span class="kw">steps</span> {
+                sh <span class="str">"""
+                    kubectl set image deployment/myapp-prod \
+                      myapp=${DOCKER_REGISTRY}/${DOCKER_IMAGE}:${BUILD_NUMBER}
+                """</span>
+            }
+        }
+    }
+
+    <span class="cmt">// ── Post-pipeline actions ──</span>
+    <span class="kw">post</span> {
+        success {
+            slackSend channel: <span class="str">'#deployments'</span>,
+                      message: <span class="str">"✅ Build #${BUILD_NUMBER} deployed successfully!"</span>
+        }
+        failure {
+            slackSend channel: <span class="str">'#alerts'</span>,
+                      message: <span class="str">"❌ Build #${BUILD_NUMBER} failed!"</span>
+            mail to: <span class="str">'team@company.com'</span>,
+                 subject: <span class="str">"Pipeline Failed: ${JOB_NAME}"</span>,
+                 body: <span class="str">"Check: ${BUILD_URL}"</span>
+        }
+        always {
+            cleanWs()   <span class="cmt">// Clean workspace after each run</span>
+        }
+    }
+}</pre>
+    </div>
+
+    <h3>Jenkins Key Terms</h3>
+    <table class="compare-table">
+      <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>agent any</code></td><td>Run on any available executor</td></tr>
+        <tr><td><code>agent { label 'linux' }</code></td><td>Run on specific labeled node</td></tr>
+        <tr><td><code>credentials()</code></td><td>Fetch secrets from Jenkins credential store</td></tr>
+        <tr><td><code>post { always {} }</code></td><td>Runs regardless of pipeline success/failure</td></tr>
+        <tr><td><code>when { branch 'main' }</code></td><td>Conditional stage execution</td></tr>
+        <tr><td><code>parallel {}</code></td><td>Run multiple stages simultaneously</td></tr>
+        <tr><td><code>input</code></td><td>Manual approval gate</td></tr>
+        <tr><td><code>archiveArtifacts</code></td><td>Save build outputs in Jenkins</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 7: DOCKER -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="docker">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <h2>Docker Integration</h2>
+      <span class="tag-badge tag-intermediate">Intermediate</span>
+    </div>
+
+    <p>Docker packages your Spring Boot application and all its dependencies into a portable container image.</p>
+
+    <h3>Basic Dockerfile</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">dockerfile</span>
+        <span class="code-filename">Dockerfile</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Base image with JDK</span>
+<span class="kw">FROM</span> <span class="val">eclipse-temurin:17-jdk-alpine</span>
+
+<span class="cmt"># Working directory inside container</span>
+<span class="kw">WORKDIR</span> <span class="val">/app</span>
+
+<span class="cmt"># Copy the built JAR into container</span>
+<span class="kw">COPY</span> <span class="val">target/*.jar app.jar</span>
+
+<span class="cmt"># Expose application port</span>
+<span class="kw">EXPOSE</span> <span class="num">8080</span>
+
+<span class="cmt"># Run the application</span>
+<span class="kw">ENTRYPOINT</span> [<span class="str">"java"</span>, <span class="str">"-jar"</span>, <span class="str">"app.jar"</span>]</pre>
+    </div>
+
+    <h3>Optimized Multi-Stage Dockerfile</h3>
+    <p>Multi-stage builds produce smaller images by separating build from runtime.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">dockerfile</span>
+        <span class="code-filename">Dockerfile (multi-stage — production grade)</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt">################ STAGE 1: Build ################</span>
+<span class="kw">FROM</span> <span class="val">eclipse-temurin:17-jdk-alpine</span> <span class="kw">AS</span> builder
+
+<span class="kw">WORKDIR</span> <span class="val">/build</span>
+
+<span class="cmt"># Copy pom.xml first to cache dependencies</span>
+<span class="kw">COPY</span> <span class="val">pom.xml .</span>
+<span class="kw">RUN</span> <span class="val">mvn dependency:go-offline -q</span>
+
+<span class="cmt"># Now copy source and build</span>
+<span class="kw">COPY</span> <span class="val">src ./src</span>
+<span class="kw">RUN</span> <span class="val">mvn clean package -DskipTests -q</span>
+
+<span class="cmt"># Extract layered JAR (Spring Boot 2.3+)</span>
+<span class="kw">RUN</span> <span class="val">java -Djarmode=layertools -jar target/*.jar extract</span>
+
+<span class="cmt">################ STAGE 2: Runtime ################</span>
+<span class="kw">FROM</span> <span class="val">eclipse-temurin:17-jre-alpine</span>
+
+<span class="kw">WORKDIR</span> <span class="val">/app</span>
+
+<span class="cmt"># Create non-root user for security</span>
+<span class="kw">RUN</span> <span class="val">addgroup -S spring && adduser -S spring -G spring</span>
+<span class="kw">USER</span> <span class="val">spring:spring</span>
+
+<span class="cmt"># Copy layered JAR contents (better Docker cache)</span>
+<span class="kw">COPY</span> <span class="kw">--from</span>=<span class="val">builder /build/dependencies/ ./</span>
+<span class="kw">COPY</span> <span class="kw">--from</span>=<span class="val">builder /build/spring-boot-loader/ ./</span>
+<span class="kw">COPY</span> <span class="kw">--from</span>=<span class="val">builder /build/snapshot-dependencies/ ./</span>
+<span class="kw">COPY</span> <span class="kw">--from</span>=<span class="val">builder /build/application/ ./</span>
+
+<span class="kw">EXPOSE</span> <span class="num">8080</span>
+
+<span class="cmt"># JVM tuning for containers</span>
+<span class="kw">ENV</span> <span class="val">JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"</span>
+
+<span class="kw">ENTRYPOINT</span> [<span class="str">"java"</span>, <span class="str">"-cp"</span>, <span class="str">"BOOT-INF/classes:BOOT-INF/lib/*"</span>, <span class="str">"org.springframework.boot.loader.JarLauncher"</span>]</pre>
+    </div>
+
+    <h3>Docker Compose for Local Dev</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">docker-compose.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">version</span>: <span class="str">'3.8'</span>
+<span class="attr">services</span>:
+  <span class="attr">app</span>:
+    <span class="attr">build</span>: <span class="val">.</span>
+    <span class="attr">ports</span>:
+      - <span class="str">"8080:8080"</span>
+    <span class="attr">environment</span>:
+      <span class="attr">SPRING_DATASOURCE_URL</span>: <span class="val">jdbc:postgresql://db:5432/mydb</span>
+      <span class="attr">SPRING_PROFILES_ACTIVE</span>: <span class="val">dev</span>
+    <span class="attr">depends_on</span>:
+      <span class="attr">db</span>:
+        <span class="attr">condition</span>: <span class="val">service_healthy</span>
+
+  <span class="attr">db</span>:
+    <span class="attr">image</span>: <span class="val">postgres:15-alpine</span>
+    <span class="attr">environment</span>:
+      <span class="attr">POSTGRES_DB</span>: <span class="val">mydb</span>
+      <span class="attr">POSTGRES_USER</span>: <span class="val">user</span>
+      <span class="attr">POSTGRES_PASSWORD</span>: <span class="val">secret</span>
+    <span class="attr">healthcheck</span>:
+      <span class="attr">test</span>: <span class="val">["CMD-SHELL", "pg_isready -U user -d mydb"]</span>
+      <span class="attr">interval</span>: <span class="val">5s</span>
+      <span class="attr">retries</span>: <span class="num">5</span></pre>
+    </div>
+
+    <h3>Common Docker Commands</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Docker CLI cheatsheet</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Build image</span>
+docker build -t myapp:1.0 .
+
+<span class="cmt"># Run container</span>
+docker run -p 8080:8080 -e SPRING_PROFILES_ACTIVE=prod myapp:1.0
+
+<span class="cmt"># Tag and push to Docker Hub</span>
+docker tag myapp:1.0 username/myapp:1.0
+docker push username/myapp:1.0
+
+<span class="cmt"># View running containers</span>
+docker ps
+
+<span class="cmt"># View logs</span>
+docker logs -f container_id
+
+<span class="cmt"># Shell into container</span>
+docker exec -it container_id sh
+
+<span class="cmt"># Remove dangling images</span>
+docker image prune -f</pre>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 8: SPRING BOOT CI SETUP -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="springboot-ci">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <h2>Spring Boot CI Setup</h2>
+      <span class="tag-badge tag-intermediate">Intermediate</span>
+    </div>
+
+    <h3>pom.xml CI-Ready Configuration</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">xml</span>
+        <span class="code-filename">pom.xml — relevant CI/CD sections</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="tag">&lt;project&gt;</span>
+  <span class="tag">&lt;properties&gt;</span>
+    <span class="tag">&lt;java.version&gt;</span>17<span class="tag">&lt;/java.version&gt;</span>
+    <span class="tag">&lt;jacoco.version&gt;</span>0.8.11<span class="tag">&lt;/jacoco.version&gt;</span>
+    <span class="tag">&lt;sonar.coverage.jacoco.xmlReportPaths&gt;</span>
+      target/site/jacoco/jacoco.xml
+    <span class="tag">&lt;/sonar.coverage.jacoco.xmlReportPaths&gt;</span>
+  <span class="tag">&lt;/properties&gt;</span>
+
+  <span class="tag">&lt;build&gt;</span>
+    <span class="tag">&lt;plugins&gt;</span>
+
+      <span class="cmt">&lt;!-- Spring Boot Maven Plugin --&gt;</span>
+      <span class="tag">&lt;plugin&gt;</span>
+        <span class="tag">&lt;groupId&gt;</span>org.springframework.boot<span class="tag">&lt;/groupId&gt;</span>
+        <span class="tag">&lt;artifactId&gt;</span>spring-boot-maven-plugin<span class="tag">&lt;/artifactId&gt;</span>
+        <span class="tag">&lt;configuration&gt;</span>
+          <span class="tag">&lt;layers&gt;</span>
+            <span class="tag">&lt;enabled&gt;</span>true<span class="tag">&lt;/enabled&gt;</span>  <span class="cmt">&lt;!-- for Docker layer caching --&gt;</span>
+          <span class="tag">&lt;/layers&gt;</span>
+        <span class="tag">&lt;/configuration&gt;</span>
+      <span class="tag">&lt;/plugin&gt;</span>
+
+      <span class="cmt">&lt;!-- JaCoCo for code coverage --&gt;</span>
+      <span class="tag">&lt;plugin&gt;</span>
+        <span class="tag">&lt;groupId&gt;</span>org.jacoco<span class="tag">&lt;/groupId&gt;</span>
+        <span class="tag">&lt;artifactId&gt;</span>jacoco-maven-plugin<span class="tag">&lt;/artifactId&gt;</span>
+        <span class="tag">&lt;version&gt;</span>${jacoco.version}<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;executions&gt;</span>
+          <span class="tag">&lt;execution&gt;</span>
+            <span class="tag">&lt;goals&gt;&lt;goal&gt;</span>prepare-agent<span class="tag">&lt;/goal&gt;&lt;/goals&gt;</span>
+          <span class="tag">&lt;/execution&gt;</span>
+          <span class="tag">&lt;execution&gt;</span>
+            <span class="tag">&lt;id&gt;</span>report<span class="tag">&lt;/id&gt;</span>
+            <span class="tag">&lt;phase&gt;</span>verify<span class="tag">&lt;/phase&gt;</span>
+            <span class="tag">&lt;goals&gt;&lt;goal&gt;</span>report<span class="tag">&lt;/goal&gt;&lt;/goals&gt;</span>
+          <span class="tag">&lt;/execution&gt;</span>
+          <span class="cmt">&lt;!-- Fail build if coverage &lt; 80% --&gt;</span>
+          <span class="tag">&lt;execution&gt;</span>
+            <span class="tag">&lt;id&gt;</span>check<span class="tag">&lt;/id&gt;</span>
+            <span class="tag">&lt;goals&gt;&lt;goal&gt;</span>check<span class="tag">&lt;/goal&gt;&lt;/goals&gt;</span>
+            <span class="tag">&lt;configuration&gt;</span>
+              <span class="tag">&lt;rules&gt;&lt;rule&gt;</span>
+                <span class="tag">&lt;limits&gt;&lt;limit&gt;</span>
+                  <span class="tag">&lt;minimum&gt;</span>0.80<span class="tag">&lt;/minimum&gt;</span>
+                <span class="tag">&lt;/limit&gt;&lt;/limits&gt;</span>
+              <span class="tag">&lt;/rule&gt;&lt;/rules&gt;</span>
+            <span class="tag">&lt;/configuration&gt;</span>
+          <span class="tag">&lt;/execution&gt;</span>
+        <span class="tag">&lt;/executions&gt;</span>
+      <span class="tag">&lt;/plugin&gt;</span>
+
+    <span class="tag">&lt;/plugins&gt;</span>
+  <span class="tag">&lt;/build&gt;</span>
+<span class="tag">&lt;/project&gt;</span></pre>
+    </div>
+
+    <h3>Application Properties Per Environment</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">application-prod.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">spring</span>:
+  <span class="attr">datasource</span>:
+    <span class="attr">url</span>: <span class="val">${DB_URL}</span>                  <span class="cmt"># Read from env variable</span>
+    <span class="attr">username</span>: <span class="val">${DB_USER}</span>
+    <span class="attr">password</span>: <span class="val">${DB_PASSWORD}</span>
+  <span class="attr">jpa</span>:
+    <span class="attr">hibernate</span>:
+      <span class="attr">ddl-auto</span>: <span class="val">validate</span>            <span class="cmt"># Never use create/update in prod</span>
+
+<span class="attr">management</span>:
+  <span class="attr">endpoints</span>:
+    <span class="attr">web</span>:
+      <span class="attr">exposure</span>:
+        <span class="attr">include</span>: <span class="val">health,info,metrics,prometheus</span>
+  <span class="attr">endpoint</span>:
+    <span class="attr">health</span>:
+      <span class="attr">show-details</span>: <span class="val">always</span></pre>
+    </div>
+
+    <div class="callout callout-warning">
+      <strong><i class="fas fa-exclamation-triangle me-1"></i> Never hardcode secrets!</strong>
+      Always use environment variables or a secrets manager (HashiCorp Vault, AWS Secrets Manager, Kubernetes Secrets). Hardcoding passwords is a security vulnerability and a common interview red flag.
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 9: KUBERNETES -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="kubernetes">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <h2>Kubernetes Deployment</h2>
+      <span class="tag-badge tag-advanced">Advanced</span>
+    </div>
+
+    <p>Kubernetes (K8s) is the industry standard for orchestrating Docker containers in production. Here are the key manifest files you need for a Spring Boot app.</p>
+
+    <h3>Deployment Manifest</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">k8s/deployment.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">apiVersion</span>: <span class="val">apps/v1</span>
+<span class="attr">kind</span>: <span class="val">Deployment</span>
+<span class="attr">metadata</span>:
+  <span class="attr">name</span>: <span class="val">myapp</span>
+  <span class="attr">namespace</span>: <span class="val">production</span>
+  <span class="attr">labels</span>:
+    <span class="attr">app</span>: <span class="val">myapp</span>
+    <span class="attr">version</span>: <span class="val">"1.0"</span>
+<span class="attr">spec</span>:
+  <span class="attr">replicas</span>: <span class="num">3</span>                      <span class="cmt"># 3 instances for HA</span>
+  <span class="attr">selector</span>:
+    <span class="attr">matchLabels</span>:
+      <span class="attr">app</span>: <span class="val">myapp</span>
+  
+  <span class="cmt"># Rolling update strategy (zero downtime)</span>
+  <span class="attr">strategy</span>:
+    <span class="attr">type</span>: <span class="val">RollingUpdate</span>
+    <span class="attr">rollingUpdate</span>:
+      <span class="attr">maxSurge</span>: <span class="num">1</span>                 <span class="cmt"># Allow 1 extra pod during update</span>
+      <span class="attr">maxUnavailable</span>: <span class="num">0</span>           <span class="cmt"># Never kill pod before new one ready</span>
+
+  <span class="attr">template</span>:
+    <span class="attr">metadata</span>:
+      <span class="attr">labels</span>:
+        <span class="attr">app</span>: <span class="val">myapp</span>
+    <span class="attr">spec</span>:
+      <span class="attr">containers</span>:
+      - <span class="attr">name</span>: <span class="val">myapp</span>
+        <span class="attr">image</span>: <span class="val">ghcr.io/myuser/myapp:1.0.0</span>
+        <span class="attr">ports</span>:
+        - <span class="attr">containerPort</span>: <span class="num">8080</span>
+        
+        <span class="cmt"># Read secrets from K8s Secret</span>
+        <span class="attr">env</span>:
+        - <span class="attr">name</span>: <span class="val">DB_PASSWORD</span>
+          <span class="attr">valueFrom</span>:
+            <span class="attr">secretKeyRef</span>:
+              <span class="attr">name</span>: <span class="val">myapp-secrets</span>
+              <span class="attr">key</span>: <span class="val">db-password</span>
+        - <span class="attr">name</span>: <span class="val">SPRING_PROFILES_ACTIVE</span>
+          <span class="attr">value</span>: <span class="str">"prod"</span>
+        
+        <span class="cmt"># Resource limits (IMPORTANT!)</span>
+        <span class="attr">resources</span>:
+          <span class="attr">requests</span>:
+            <span class="attr">cpu</span>: <span class="val">"250m"</span>             <span class="cmt"># 0.25 CPU</span>
+            <span class="attr">memory</span>: <span class="val">"256Mi"</span>
+          <span class="attr">limits</span>:
+            <span class="attr">cpu</span>: <span class="val">"500m"</span>             <span class="cmt"># 0.5 CPU max</span>
+            <span class="attr">memory</span>: <span class="val">"512Mi"</span>
+        
+        <span class="cmt"># Health checks (Spring Boot Actuator)</span>
+        <span class="attr">livenessProbe</span>:
+          <span class="attr">httpGet</span>:
+            <span class="attr">path</span>: <span class="val">/actuator/health/liveness</span>
+            <span class="attr">port</span>: <span class="num">8080</span>
+          <span class="attr">initialDelaySeconds</span>: <span class="num">60</span>
+          <span class="attr">periodSeconds</span>: <span class="num">10</span>
+        
+        <span class="attr">readinessProbe</span>:
+          <span class="attr">httpGet</span>:
+            <span class="attr">path</span>: <span class="val">/actuator/health/readiness</span>
+            <span class="attr">port</span>: <span class="num">8080</span>
+          <span class="attr">initialDelaySeconds</span>: <span class="num">30</span>
+          <span class="attr">periodSeconds</span>: <span class="num">5</span></pre>
+    </div>
+
+    <h3>Service + Ingress</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">k8s/service.yml + ingress.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt">--- # Service exposes pods internally</span>
+<span class="attr">apiVersion</span>: <span class="val">v1</span>
+<span class="attr">kind</span>: <span class="val">Service</span>
+<span class="attr">metadata</span>:
+  <span class="attr">name</span>: <span class="val">myapp-svc</span>
+<span class="attr">spec</span>:
+  <span class="attr">selector</span>:
+    <span class="attr">app</span>: <span class="val">myapp</span>
+  <span class="attr">ports</span>:
+  - <span class="attr">port</span>: <span class="num">80</span>
+    <span class="attr">targetPort</span>: <span class="num">8080</span>
+  <span class="attr">type</span>: <span class="val">ClusterIP</span>
+
+<span class="cmt">--- # Ingress routes external traffic</span>
+<span class="attr">apiVersion</span>: <span class="val">networking.k8s.io/v1</span>
+<span class="attr">kind</span>: <span class="val">Ingress</span>
+<span class="attr">metadata</span>:
+  <span class="attr">name</span>: <span class="val">myapp-ingress</span>
+  <span class="attr">annotations</span>:
+    <span class="attr">nginx.ingress.kubernetes.io/rewrite-target</span>: <span class="val">/</span>
+<span class="attr">spec</span>:
+  <span class="attr">rules</span>:
+  - <span class="attr">host</span>: <span class="val">api.mycompany.com</span>
+    <span class="attr">http</span>:
+      <span class="attr">paths</span>:
+      - <span class="attr">path</span>: <span class="val">/</span>
+        <span class="attr">pathType</span>: <span class="val">Prefix</span>
+        <span class="attr">backend</span>:
+          <span class="attr">service</span>:
+            <span class="attr">name</span>: <span class="val">myapp-svc</span>
+            <span class="attr">port</span>:
+              <span class="attr">number</span>: <span class="num">80</span></pre>
+    </div>
+
+    <h3>HPA — Auto Scaling</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">k8s/hpa.yml</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">apiVersion</span>: <span class="val">autoscaling/v2</span>
+<span class="attr">kind</span>: <span class="val">HorizontalPodAutoscaler</span>
+<span class="attr">metadata</span>:
+  <span class="attr">name</span>: <span class="val">myapp-hpa</span>
+<span class="attr">spec</span>:
+  <span class="attr">scaleTargetRef</span>:
+    <span class="attr">apiVersion</span>: <span class="val">apps/v1</span>
+    <span class="attr">kind</span>: <span class="val">Deployment</span>
+    <span class="attr">name</span>: <span class="val">myapp</span>
+  <span class="attr">minReplicas</span>: <span class="num">2</span>
+  <span class="attr">maxReplicas</span>: <span class="num">10</span>
+  <span class="attr">metrics</span>:
+  - <span class="attr">type</span>: <span class="val">Resource</span>
+    <span class="attr">resource</span>:
+      <span class="attr">name</span>: <span class="val">cpu</span>
+      <span class="attr">target</span>:
+        <span class="attr">type</span>: <span class="val">Utilization</span>
+        <span class="attr">averageUtilization</span>: <span class="num">70</span>  <span class="cmt"># Scale up if CPU > 70%</span></pre>
+    </div>
+
+    <div class="callout callout-success">
+      <strong><i class="fas fa-check-circle me-1"></i> Key Difference: liveness vs readiness</strong>
+      <strong>Liveness:</strong> Is the app alive? If NO → restart pod. 
+      <strong>Readiness:</strong> Is the app ready to receive traffic? If NO → remove from load balancer, but don't restart.
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 10: DEPLOY STRATEGIES -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="strategies">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <h2>Deployment Strategies</h2>
+      <span class="tag-badge tag-advanced">Advanced</span>
+    </div>
+
+    <h3>1. Rolling Update (Default K8s)</h3>
+    <p>Replace old pods one by one with new ones. Zero downtime. Simple. If new version fails, rollback.</p>
+    <div class="callout callout-info">
+      <strong>When to use:</strong> Standard deployments with backward-compatible API changes. Most common.
+    </div>
+
+    <h3>2. Blue-Green Deployment</h3>
+    <p>Run two identical environments. <strong>Blue</strong> = live production. <strong>Green</strong> = new version. Switch traffic instantly. Instant rollback — just switch back.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Blue-Green with kubectl</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Deploy new version as "green"</span>
+kubectl apply -f deployment-green.yml
+
+<span class="cmt"># Wait for green to be ready</span>
+kubectl rollout status deployment/myapp-green
+
+<span class="cmt"># Switch service to green (instant cutover)</span>
+kubectl patch service myapp-svc \
+  -p '{"spec":{"selector":{"version":"green"}}}'
+
+<span class="cmt"># Verify, then delete blue</span>
+kubectl delete deployment myapp-blue
+
+<span class="cmt"># If something goes wrong, rollback instantly</span>
+kubectl patch service myapp-svc \
+  -p '{"spec":{"selector":{"version":"blue"}}}'</pre>
+    </div>
+
+    <h3>3. Canary Deployment</h3>
+    <p>Send a small % of traffic (5-10%) to the new version. Monitor for errors. Gradually increase to 100%.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">Canary — 10% traffic to new version</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Stable: 9 replicas (90% traffic)</span>
+<span class="attr">apiVersion</span>: <span class="val">apps/v1</span>
+<span class="attr">kind</span>: <span class="val">Deployment</span>
+<span class="attr">metadata</span>: { <span class="attr">name</span>: <span class="val">myapp-stable</span> }
+<span class="attr">spec</span>:
+  <span class="attr">replicas</span>: <span class="num">9</span>
+  <span class="attr">template</span>:
+    <span class="attr">metadata</span>:
+      <span class="attr">labels</span>: { <span class="attr">app</span>: <span class="val">myapp</span>, <span class="attr">track</span>: <span class="val">stable</span> }
+    <span class="attr">spec</span>:
+      <span class="attr">containers</span>:
+      - <span class="attr">image</span>: <span class="val">myapp:v1.0</span>
+
+<span class="cmt">---</span>
+<span class="cmt"># Canary: 1 replica (10% traffic)</span>
+<span class="attr">apiVersion</span>: <span class="val">apps/v1</span>
+<span class="attr">kind</span>: <span class="val">Deployment</span>
+<span class="attr">metadata</span>: { <span class="attr">name</span>: <span class="val">myapp-canary</span> }
+<span class="attr">spec</span>:
+  <span class="attr">replicas</span>: <span class="num">1</span>
+  <span class="attr">template</span>:
+    <span class="attr">metadata</span>:
+      <span class="attr">labels</span>: { <span class="attr">app</span>: <span class="val">myapp</span>, <span class="attr">track</span>: <span class="val">canary</span> }
+    <span class="attr">spec</span>:
+      <span class="attr">containers</span>:
+      - <span class="attr">image</span>: <span class="val">myapp:v2.0</span>    <span class="cmt"># New version</span>
+
+<span class="cmt"># Service routes to both (by matching app: myapp)</span>
+<span class="attr">kind</span>: <span class="val">Service</span>
+<span class="attr">spec</span>:
+  <span class="attr">selector</span>: { <span class="attr">app</span>: <span class="val">myapp</span> }   <span class="cmt"># Matches BOTH stable + canary</span></pre>
+    </div>
+
+    <h3>Strategy Comparison</h3>
+    <table class="compare-table">
+      <thead><tr><th>Strategy</th><th>Downtime</th><th>Rollback</th><th>Resource Cost</th><th>Risk</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Recreate</strong></td><td>Yes</td><td>Manual redeploy</td><td>Low</td><td>High</td></tr>
+        <tr><td><strong>Rolling Update</strong></td><td>None</td><td>kubectl rollout undo</td><td>Low</td><td>Medium</td></tr>
+        <tr><td><strong>Blue-Green</strong></td><td>None</td><td>Instant (switch)</td><td>2x</td><td>Low</td></tr>
+        <tr><td><strong>Canary</strong></td><td>None</td><td>Scale down canary</td><td>Low extra</td><td>Very Low</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 11: SECRETS -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="secrets">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <h2>Secrets & Security</h2>
+      <span class="tag-badge tag-advanced">Advanced</span>
+    </div>
+
+    <h3>GitHub Actions Secrets</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">Using secrets in GitHub Actions</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Set via: GitHub → Settings → Secrets and variables → Actions</span>
+<span class="attr">steps</span>:
+  - <span class="attr">name</span>: <span class="val">Deploy</span>
+    <span class="attr">env</span>:
+      <span class="attr">DB_PASSWORD</span>: <span class="val">${{ secrets.DB_PASSWORD }}</span>
+      <span class="attr">JWT_SECRET</span>: <span class="val">${{ secrets.JWT_SECRET }}</span>
+    <span class="attr">run</span>: <span class="val">./deploy.sh</span>
+
+<span class="cmt"># Organization-level secrets (shared across repos)</span>
+<span class="attr">env</span>:
+  <span class="attr">SHARED_TOKEN</span>: <span class="val">${{ secrets.ORG_TOKEN }}</span></pre>
+    </div>
+
+    <h3>Kubernetes Secrets</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Create K8s secrets</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># Create secret from literal values</span>
+kubectl create secret generic myapp-secrets \
+  --from-literal=db-password=MySecureP@ss \
+  --from-literal=jwt-secret=myJWTsecret
+
+<span class="cmt"># Create Docker registry secret</span>
+kubectl create secret docker-registry regcred \
+  --docker-server=ghcr.io \
+  --docker-username=myuser \
+  --docker-password=mytoken
+
+<span class="cmt"># View secrets (base64 encoded)</span>
+kubectl get secret myapp-secrets -o yaml
+
+<span class="cmt"># Decode a secret value</span>
+kubectl get secret myapp-secrets \
+  -o jsonpath='{.data.db-password}' | base64 -d</pre>
+    </div>
+
+    <h3>Security Best Practices Checklist</h3>
+    <ul class="checklist">
+      <li>Never commit secrets to Git — use <code>.gitignore</code> for <code>.env</code> files</li>
+      <li>Use short-lived tokens and rotate them regularly</li>
+      <li>Scan Docker images for vulnerabilities (Trivy, Snyk, Docker Scout)</li>
+      <li>Pin action versions (<code>actions/checkout@v4</code> not <code>@main</code>)</li>
+      <li>Run containers as non-root user</li>
+      <li>Use <code>COPY</code> not <code>ADD</code> in Dockerfile unless needed</li>
+      <li>Set resource limits on all K8s containers</li>
+      <li class="bad">Never use <code>ddl-auto: create</code> or <code>update</code> in production</li>
+      <li class="bad">Never hardcode passwords, API keys, or tokens in code</li>
+      <li class="bad">Never run containers as root in production</li>
+    </ul>
+
+    <h3>Image Vulnerability Scanning</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">Trivy scan in GitHub Actions</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre>- <span class="attr">name</span>: <span class="val">Scan Docker image with Trivy</span>
+  <span class="attr">uses</span>: <span class="val">aquasecurity/trivy-action@master</span>
+  <span class="attr">with</span>:
+    <span class="attr">image-ref</span>: <span class="val">'myapp:latest'</span>
+    <span class="attr">format</span>: <span class="val">'sarif'</span>
+    <span class="attr">exit-code</span>: <span class="val">'1'</span>              <span class="cmt"># Fail on CRITICAL vulnerabilities</span>
+    <span class="attr">severity</span>: <span class="val">'CRITICAL,HIGH'</span></pre>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 12: MONITORING -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="monitoring">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <h2>Monitoring & Rollback</h2>
+      <span class="tag-badge tag-advanced">Advanced</span>
+    </div>
+
+    <h3>Spring Boot Actuator Setup</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">yaml</span>
+        <span class="code-filename">application.yml — Actuator config</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="attr">management</span>:
+  <span class="attr">endpoints</span>:
+    <span class="attr">web</span>:
+      <span class="attr">exposure</span>:
+        <span class="attr">include</span>: <span class="val">health,info,metrics,prometheus</span>
+  <span class="attr">endpoint</span>:
+    <span class="attr">health</span>:
+      <span class="attr">probes</span>:
+        <span class="attr">enabled</span>: <span class="val">true</span>             <span class="cmt"># Enables /health/liveness + /health/readiness</span>
+      <span class="attr">show-details</span>: <span class="val">always</span>
+  <span class="attr">metrics</span>:
+    <span class="attr">export</span>:
+      <span class="attr">prometheus</span>:
+        <span class="attr">enabled</span>: <span class="val">true</span></pre>
+    </div>
+
+    <h3>Kubernetes Rollback</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash</span>
+        <span class="code-filename">Rollback commands</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+<pre><span class="cmt"># View deployment history</span>
+kubectl rollout history deployment/myapp
+
+<span class="cmt"># Rollback to previous version</span>
+kubectl rollout undo deployment/myapp
+
+<span class="cmt"># Rollback to specific revision</span>
+kubectl rollout undo deployment/myapp --to-revision=3
+
+<span class="cmt"># Check rollout status</span>
+kubectl rollout status deployment/myapp
+
+<span class="cmt"># Scale down if critical issue</span>
+kubectl scale deployment myapp --replicas=0</pre>
+    </div>
+
+    <h3>Monitoring Stack</h3>
+    <table class="compare-table">
+      <thead><tr><th>Tool</th><th>Role</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Prometheus</strong></td><td>Metrics collection</td><td>Scrapes /actuator/prometheus every 15s</td></tr>
+        <tr><td><strong>Grafana</strong></td><td>Visualization</td><td>Dashboards for JVM, HTTP, DB metrics</td></tr>
+        <tr><td><strong>Alertmanager</strong></td><td>Alerting</td><td>Sends alerts to Slack, PagerDuty when threshold breached</td></tr>
+        <tr><td><strong>ELK Stack</strong></td><td>Log aggregation</td><td>Elasticsearch + Logstash + Kibana for log search</td></tr>
+        <tr><td><strong>Jaeger/Zipkin</strong></td><td>Distributed tracing</td><td>Trace requests across microservices</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 13: INTERVIEW Q&A -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="interview-qa">
+    <div class="section-header">
+      <div class="section-num">13</div>
+      <h2>Interview Q&A</h2>
+      <span class="tag-badge tag-beginner">All Levels</span>
+    </div>
+
+    <p>Click any question to expand the answer.</p>
+
+    <!-- BEGINNER -->
+    <h3 style="margin-top:20px">🟢 Beginner Questions</h3>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is CI/CD? What problem does it solve?</span>
+        <span class="q-level"><span class="tag-badge tag-beginner">Beginner</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>CI/CD stands for Continuous Integration and Continuous Delivery/Deployment.</strong></p>
+        <p><strong>Problem it solves:</strong> Before CI/CD, teams would develop in isolation for weeks/months, then integrate everything at once — causing "integration hell" with thousands of conflicts and bugs. Deployments were manual, error-prone, and infrequent.</p>
+        <p><strong>CI solves:</strong> Frequent integration with automated builds and tests. Bugs are caught immediately after commit, not weeks later.</p>
+        <p><strong>CD solves:</strong> Automates deployment so releases can happen multiple times a day safely, not once a quarter manually.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is the difference between Continuous Delivery and Continuous Deployment?</span>
+        <span class="q-level"><span class="tag-badge tag-beginner">Beginner</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>Continuous Delivery:</strong> Code is always in a deployable state, automatically deployed to staging. A human must approve before going to production. The pipeline stops and waits for a manual "go" signal.</p>
+        <p><strong>Continuous Deployment:</strong> Every commit that passes all tests is automatically deployed to production — no human approval required. Requires very high confidence in your test suite.</p>
+        <p><strong>Memory trick:</strong> Delivery = "Delivered to your door, you decide when to open it." Deployment = "Package automatically opens itself."</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is a Jenkinsfile? Why do we store it in Git?</span>
+        <span class="q-level"><span class="tag-badge tag-beginner">Beginner</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>A <strong>Jenkinsfile</strong> is a text file written in Groovy DSL that defines the entire pipeline as code — what stages to run, what commands to execute, conditions, notifications, etc.</p>
+        <p><strong>Why store in Git (Pipeline as Code):</strong></p>
+        <ul style="padding-left:20px;font-size:14px">
+          <li>Version controlled — you can see history of pipeline changes</li>
+          <li>Reviewed via Pull Requests like any other code</li>
+          <li>Recoverable — if Jenkins crashes, pipeline config isn't lost</li>
+          <li>Same pipeline runs for all branches</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- INTERMEDIATE -->
+    <h3>🟡 Intermediate Questions</h3>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>How do you handle secrets in a CI/CD pipeline?</span>
+        <span class="q-level"><span class="tag-badge tag-intermediate">Intermediate</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>Secrets should <strong>never</strong> be committed to Git. Here are the approaches:</p>
+        <p><strong>GitHub Actions:</strong> Store in <em>Settings → Secrets</em>. Access via <code>${{ secrets.MY_SECRET }}</code>. Automatically masked in logs.</p>
+        <p><strong>Jenkins:</strong> Use Credentials Store. Access via <code>credentials('my-creds')</code> binding.</p>
+        <p><strong>Kubernetes:</strong> Use K8s Secrets. Mount as env variables or volume mounts.</p>
+        <p><strong>Production grade:</strong> HashiCorp Vault or AWS Secrets Manager. Secrets are fetched dynamically at runtime, never stored in K8s plain text.</p>
+        <p>Always rotate secrets, audit access, and use the principle of least privilege.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is the purpose of the `needs` keyword in GitHub Actions?</span>
+        <span class="q-level"><span class="tag-badge tag-intermediate">Intermediate</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>The <code>needs</code> keyword defines <strong>job dependencies</strong>. By default, all jobs run in parallel. <code>needs</code> makes one job wait for another to complete successfully first.</p>
+        <div class="code-block" style="margin-top:8px">
+          <div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre>jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps: [...]
+
+  deploy:
+    needs: build    # Deploy runs ONLY if build succeeds
+    runs-on: ubuntu-latest</pre>
+        </div>
+        <p>You can also pass data between jobs using <code>outputs</code> + <code>needs.job_name.outputs.variable</code>.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is Docker layer caching and why does it matter in CI/CD?</span>
+        <span class="q-level"><span class="tag-badge tag-intermediate">Intermediate</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>Docker builds images in layers. Each instruction (<code>FROM</code>, <code>COPY</code>, <code>RUN</code>) creates a layer. Layers are cached — if inputs haven't changed, Docker reuses the cached layer instead of rebuilding it.</p>
+        <p><strong>Why it matters:</strong> CI pipelines rebuild on every commit. Without caching, <code>mvn dependency:resolve</code> would re-download all dependencies (~100MB+) on every run — very slow.</p>
+        <p><strong>Best practice:</strong> Copy <code>pom.xml</code> first and run <code>mvn dependency:go-offline</code>, then copy <code>src/</code>. Since dependencies change rarely, this layer is cached most of the time. Only the source code layer rebuilds.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is SonarQube? What is a Quality Gate?</span>
+        <span class="q-level"><span class="tag-badge tag-intermediate">Intermediate</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>SonarQube</strong> is a static code analysis tool that scans your code for bugs, code smells, security vulnerabilities, and measures test coverage.</p>
+        <p><strong>Quality Gate</strong> is a set of conditions your code must pass before the pipeline proceeds. Example conditions:</p>
+        <ul style="padding-left:20px;font-size:14px">
+          <li>Code coverage ≥ 80%</li>
+          <li>No new CRITICAL or BLOCKER issues</li>
+          <li>Duplication < 3%</li>
+        </ul>
+        <p>If the Quality Gate fails, the CI pipeline fails — preventing bad code from reaching production. This is called <strong>"shift left"</strong> — catching issues early in the development cycle.</p>
+      </div>
+    </div>
+
+    <!-- ADVANCED -->
+    <h3>🔴 Advanced Questions</h3>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>Explain Blue-Green vs Canary deployments with real-world scenarios.</span>
+        <span class="q-level"><span class="tag-badge tag-advanced">Advanced</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>Blue-Green:</strong> Two identical environments. Switch all traffic at once. Best for: major releases where you need instant rollback, database migrations, or breaking API changes.</p>
+        <p><em>Real scenario:</em> Razorpay deploying a new payment gateway integration. Blue is current. Green has new code. Test Green thoroughly. Switch. If issues arise, one command reverts all traffic to Blue in seconds.</p>
+        <hr style="margin:10px 0;border-color:var(--border)"/>
+        <p><strong>Canary:</strong> Small % of traffic to new version. Gradually increase. Best for: risky features, new algorithms, when you want real user feedback before full rollout.</p>
+        <p><em>Real scenario:</em> Swiggy's new recommendation engine. 5% of users see new recommendations. Monitor click-through rates and errors. If good, increase to 25%, 50%, 100%. If bad, scale canary to 0 — only 5% of users saw the bad experience.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is GitOps? How does ArgoCD implement it?</span>
+        <span class="q-level"><span class="tag-badge tag-advanced">Advanced</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>GitOps</strong> is a deployment methodology where Git is the single source of truth for your infrastructure and application state. To change what's running in production, you commit to Git — not run commands manually.</p>
+        <p><strong>How ArgoCD works:</strong></p>
+        <ol style="padding-left:20px;font-size:14px">
+          <li>ArgoCD runs inside Kubernetes and watches a Git repo</li>
+          <li>You commit changes to K8s manifests (YAML files) in Git</li>
+          <li>ArgoCD detects the difference between desired state (Git) and actual state (K8s)</li>
+          <li>ArgoCD automatically syncs — applies the changes to the cluster</li>
+          <li>If someone manually changes K8s, ArgoCD marks it "OutOfSync" and can auto-revert</li>
+        </ol>
+        <p><strong>Benefits:</strong> Full audit trail in Git, no kubectl access needed for devs, easy rollback (just git revert), declarative infrastructure.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>What is the difference between liveness and readiness probes?</span>
+        <span class="q-level"><span class="tag-badge tag-advanced">Advanced</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p><strong>Liveness Probe:</strong> "Is the application alive and not stuck in a deadlock?"</p>
+        <p>If liveness fails → Kubernetes kills and restarts the container. Use for detecting crashes, deadlocks, infinite loops.</p>
+        <p><strong>Readiness Probe:</strong> "Is the application ready to serve traffic?"</p>
+        <p>If readiness fails → Kubernetes removes the pod from the Service load balancer but doesn't restart it. Use during startup (database connection pending) or when temporarily overloaded.</p>
+        <p><strong>Real example:</strong> Spring Boot with Flyway migrations. Readiness fails while DB migrations run (don't send traffic yet). Once migrations complete, readiness passes. Liveness checks every 10s to detect if app gets stuck after startup.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>How do you achieve zero-downtime deployment with a Spring Boot app?</span>
+        <span class="q-level"><span class="tag-badge tag-advanced">Advanced</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>Zero downtime requires coordination at multiple levels:</p>
+        <p><strong>1. Kubernetes Rolling Update</strong> with <code>maxUnavailable: 0</code> — new pods must be ready before old ones are killed.</p>
+        <p><strong>2. Readiness Probe</strong> — K8s only routes traffic to pods that report ready. New pod starts, waits until app is ready (DB connected, caches warmed), then receives traffic.</p>
+        <p><strong>3. Graceful Shutdown in Spring Boot:</strong></p>
+        <div class="code-block" style="margin:8px 0">
+          <div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre>server:
+  shutdown: graceful       # Wait for active requests to finish
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # Give 30s to drain</pre>
+        </div>
+        <p><strong>4. preStop hook</strong> — add a sleep before pod termination so load balancer deregisters it first:</p>
+        <div class="code-block" style="margin:8px 0">
+          <div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre>lifecycle:
+  preStop:
+    exec:
+      command: ["/bin/sh", "-c", "sleep 15"]</pre>
+        </div>
+        <p><strong>5. Backward-compatible DB changes</strong> — never drop columns in the same release you stop using them. Use Expand-Contract pattern with Flyway.</p>
+      </div>
+    </div>
+
+    <div class="qa-item" onclick="toggleQA(this)">
+      <div class="qa-question">
+        <span>A production deployment failed. Walk me through your incident response.</span>
+        <span class="q-level"><span class="tag-badge tag-advanced">Advanced</span></span>
+        <i class="fas fa-chevron-down q-icon"></i>
+      </div>
+      <div class="qa-answer">
+        <p>This tests your operational thinking. Structure your answer clearly:</p>
+        <p><strong>1. Detect:</strong> Alert from Prometheus/Grafana (error rate spike, latency increase). Check <code>kubectl get pods</code> for CrashLoopBackOff or OOMKilled pods.</p>
+        <p><strong>2. Assess Impact:</strong> How many users affected? Is it full outage or partial? Check <code>kubectl logs</code> for errors.</p>
+        <p><strong>3. Immediate Mitigation (Rollback):</strong></p>
+        <code style="display:block;margin:6px 0;padding:6px;background:#f0f0f0;border-radius:4px;font-size:13px">kubectl rollout undo deployment/myapp</code>
+        <p>For blue-green: switch service back to blue environment immediately.</p>
+        <p><strong>4. Communicate:</strong> Notify stakeholders via Slack/email. Set up status page update.</p>
+        <p><strong>5. Root Cause Analysis:</strong> Investigate the bad commit. Compare pod logs. Check DB migration scripts. Review metrics before/after deployment.</p>
+        <p><strong>6. Fix Forward or Rollback Permanently:</strong> Deploy hotfix or keep rollback until proper fix is ready.</p>
+        <p><strong>7. Post-Mortem:</strong> Document timeline, root cause, impact, action items to prevent recurrence. Blameless culture.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ──────────────────────────────────────────── -->
+  <!-- SECTION 14: CHEATSHEET -->
+  <!-- ──────────────────────────────────────────── -->
+  <section class="section" id="cheatsheet">
+    <div class="section-header">
+      <div class="section-num">14</div>
+      <h2>Quick Cheatsheet</h2>
+      <span class="tag-badge tag-beginner">Reference</span>
+    </div>
+
+    <h3>GitHub Actions Triggers</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><span class="attr">on</span>:
+  <span class="attr">push</span>:
+    <span class="attr">branches</span>: <span class="val">[ main ]</span>
+    <span class="attr">paths</span>: <span class="val">[ 'src/**', 'pom.xml' ]</span>    <span class="cmt"># Only run when these files change</span>
+
+  <span class="attr">pull_request</span>:
+    <span class="attr">branches</span>: <span class="val">[ main, develop ]</span>
+    <span class="attr">types</span>: <span class="val">[ opened, synchronize, reopened ]</span>
+
+  <span class="attr">schedule</span>:
+    - <span class="attr">cron</span>: <span class="val">'0 2 * * *'</span>              <span class="cmt"># Run daily at 2 AM (nightly builds)</span>
+
+  <span class="attr">workflow_dispatch</span>:               <span class="cmt"># Manual trigger from GitHub UI</span>
+    <span class="attr">inputs</span>:
+      <span class="attr">environment</span>:
+        <span class="attr">description</span>: <span class="val">'Target env'</span>
+        <span class="attr">required</span>: <span class="val">true</span>
+        <span class="attr">default</span>: <span class="val">'staging'</span></pre>
+    </div>
+
+    <h3>Essential kubectl Commands</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><span class="cmt"># Deploy / update</span>
+kubectl apply -f k8s/
+kubectl set image deployment/myapp myapp=myapp:v2
+
+<span class="cmt"># Status</span>
+kubectl get pods -n production
+kubectl describe pod myapp-xxx-yyy
+kubectl rollout status deployment/myapp
+
+<span class="cmt"># Logs</span>
+kubectl logs -f deployment/myapp
+kubectl logs -f deployment/myapp --previous   <span class="cmt"># logs of crashed container</span>
+
+<span class="cmt"># Rollback</span>
+kubectl rollout undo deployment/myapp
+kubectl rollout history deployment/myapp
+
+<span class="cmt"># Scale</span>
+kubectl scale deployment myapp --replicas=5
+
+<span 
